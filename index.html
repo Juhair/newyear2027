@@ -208,7 +208,7 @@ function hide(){['save','photo','pic','hint','back'].forEach(i=>$(i).hidden=true
 async function store(data,filename){
   try{
     const file=new File([data],filename,{type:data.type.split(';')[0]});
-    if(!inClaude&&/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+    if(!inClaude&&/iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
     }
     const d=inClaude&&await dl;
