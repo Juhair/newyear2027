@@ -153,11 +153,11 @@ function play(done){
     if(t<DUR)raf=requestAnimationFrame(f);else done&&done()})(s);
 }
 function chime(ac,out){
-  [523,659,784,988,880,784,659,784,1047].forEach((f,i)=>{
-    const at=ac.currentTime+.3+i*.85,o=ac.createOscillator(),v=ac.createGain();
+  [392,494,587,494,523].forEach((f,i)=>{
+    const at=ac.currentTime+.3+i*1.6,o=ac.createOscillator(),v=ac.createGain();
     o.type='sine';o.frequency.value=f;
-    v.gain.setValueAtTime(.001,at);v.gain.exponentialRampToValueAtTime(.09,at+.06);v.gain.exponentialRampToValueAtTime(.001,at+1.5);
-    o.connect(v);v.connect(out);v.connect(ac.destination);o.start(at);o.stop(at+1.6);
+    v.gain.setValueAtTime(.001,at);v.gain.exponentialRampToValueAtTime(.035,at+.5);v.gain.exponentialRampToValueAtTime(.001,at+2.2);
+    o.connect(v);v.connect(out);v.connect(ac.destination);o.start(at);o.stop(at+2.3);
   });
 }
 $('go').onclick=async()=>{
