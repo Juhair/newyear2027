@@ -153,12 +153,26 @@ function play(done){
     if(t<DUR)raf=requestAnimationFrame(f);else done&&done()})(s);
 }
 function chime(ac,out){
-  [392,494,587,494,523].forEach((f,i)=>{
-    const at=ac.currentTime+.3+i*1.6,o=ac.createOscillator(),v=ac.createGain();
-    o.type='sine';o.frequency.value=f;
-    v.gain.setValueAtTime(.001,at);v.gain.exponentialRampToValueAtTime(.035,at+.5);v.gain.exponentialRampToValueAtTime(.001,at+2.2);
-    o.connect(v);v.connect(out);v.connect(ac.destination);o.start(at);o.stop(at+2.3);
+  const send=n=>{n.connect(out);n.connect(ac.destination)};
+  const noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=noise.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const hit=(at,len,type,freq,vol)=>{
+    const src=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();
+    src.buffer=noise;f.type=type;f.frequency.value=freq;
+    v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+len);
+    src.connect(f);f.connect(v);send(v);src.start(at,0,len);
+  };
+  [.3,1.4].forEach(t=>{
+    const at=ac.currentTime+t;
+    hit(at,.8,'lowpass',500,.35);
+    for(let j=0;j<8;j++)hit(at+.15+Math.random()*.5,.03,'highpass',3000,.07);
   });
+  [[262,330,392],[349,440,523],[262,330,392]].forEach((chord,i)=>chord.forEach(f=>{
+    const at=ac.currentTime+2.6+i*2,o=ac.createOscillator(),v=ac.createGain();
+    o.frequency.value=f;
+    v.gain.setValueAtTime(.001,at);v.gain.exponentialRampToValueAtTime(.025,at+.8);v.gain.exponentialRampToValueAtTime(.001,at+2.4);
+    o.connect(v);send(v);o.start(at);o.stop(at+2.5);
+  }));
 }
 $('go').onclick=async()=>{
   if(busy)return;
