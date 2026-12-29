@@ -103,7 +103,7 @@ function headline(t){
   letters('2027',310,160,t,1.3,.18,g);
   x.restore();
 }
-function badge(cx,cy){
+function badge(cx,cy,t){
   x.save();x.translate(cx,cy);x.scale(.72,.72);x.lineJoin='round';
   const shield=k=>{x.beginPath();[[0,-190],[175,-125],[145,85],[0,185],[-145,85],[-175,-125]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a*k,b*k));x.closePath()};
   const paint=(k,fill)=>{shield(k);x.fillStyle=x.strokeStyle=fill;x.lineWidth=30*k;x.stroke();x.fill()};
@@ -117,6 +117,10 @@ function badge(cx,cy){
   x.fillStyle='#fff';x.strokeStyle='#14215c';x.lineWidth=8;
   x.font="700 82px 'Dancing Script',cursive";x.strokeText('Years',5,72);x.fillText('Years',5,72);
   x.font="500 38px 'Montserrat',Arial,sans-serif";x.fillText('of trust',15,118);
+  const q=((t-3)%3.5)/1.1;
+  if(t>3&&q<1){x.save();x.shadowBlur=0;shield(.93);x.clip();const sx=-320+q*640,sh=x.createLinearGradient(sx-70,-40,sx+70,40);
+    sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.55)');sh.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=sh;x.fillRect(-200,-210,400,420);x.restore()}
   x.restore();
 }
 function lab(t){
@@ -139,7 +143,7 @@ function middle(t){
   const mark=document.querySelector('header img');
   if(mark.complete&&mark.naturalWidth){x.save();x.globalAlpha=k;x.drawImage(mark,330,390-(1-k)*40,420,420*mark.naturalHeight/mark.naturalWidth);x.restore()}
   const pop=ease((t-1.5)/1.1);
-  if(pop>0){x.save();x.globalAlpha=pop;x.translate(540,cy);const z=1.7*(.85+.15*pop);x.scale(z,z);x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=30;badge(0,0);x.restore()}
+  if(pop>0){x.save();x.globalAlpha=pop;x.translate(540,cy);const u=pop-1,z=1.7*(.4+.6*(1+2.7*u*u*u+1.7*u*u));x.scale(z*Math.max(.05,Math.abs(Math.cos(u*u*Math.PI*2))),z);x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=30;badge(0,0,t);x.restore()}
   x.save();
   text('সুস্থতার পথে',1180,84,'#fff',t-2.8);
   text('আরও এক নতুন বছর!',1280,72,'#ffcc54',t-3.4);
@@ -149,6 +153,13 @@ function draw(t){
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#04153a');g.addColorStop(1,'#125aa3');
   x.fillStyle=g;x.fillRect(0,0,1080,1920);
   headline(t);
+  [[2.6,170,420],[4.4,910,400]].forEach(([at,cx,cy])=>{
+    const k=(t-at)/2.2;if(k<0||k>1)return;
+    x.save();x.lineCap='round';x.lineWidth=4;x.strokeStyle='rgba(255,214,110,'+(1-k)+')';
+    for(let j=0;j<36;j++){const an=j*Math.PI/18,m=j%2?150:105,r=ease(k)*m,r0=r*(.55+.4*k),g=k*k*60;
+      x.beginPath();x.moveTo(cx+Math.cos(an)*r0,cy+Math.sin(an)*r0+g);x.lineTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r+g);x.stroke()}
+    x.restore();
+  });
   middle(t);
   lab(t);
   const up=ease((t-2.4)/.9),y=1920-500*up;
@@ -167,20 +178,18 @@ function play(done){
     if(t<DUR)raf=requestAnimationFrame(f);else done&&done()})(s);
 }
 function chime(ac,out){
-  const bus=ac.createGain();bus.connect(out);bus.connect(ac.destination);
-  const tone=(f,at,len,vol)=>{
-    const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;
-    v.gain.setValueAtTime(.001,at);v.gain.exponentialRampToValueAtTime(vol,at+.03);v.gain.exponentialRampToValueAtTime(.001,at+len);
-    o.connect(v);v.connect(bus);o.start(at);o.stop(at+len+.05);
-  };
-  const C=262,D=294,F=349,G=392,A=440,c=523,d=587,beat=.42;
-  let at=ac.currentTime+.4;
-  [[C,1],[F,1.5],[F,.5],[F,1],[A,1],[G,1.5],[F,.5],[G,1],[A,1],[F,1.5],[F,.5],[A,1],[c,1],[d,3],[d,1],
-   [c,1.5],[A,.5],[A,1],[F,1],[G,1.5],[F,.5],[G,1],[A,1],[F,1.5],[D,.5],[D,1],[C,1],[F,3]].forEach(([f,n])=>{
-    tone(f*2,at,n*beat+.5,.11);tone(f*4,at,n*beat*.6+.2,.02);
-    if(n>=1)tone(f/2,at,n*beat+.3,.04);
-    at+=n*beat;
-  });
+  const bus=ac.createGain();bus.gain.value=.9;bus.connect(out);bus.connect(ac.destination);
+  const made={},sr=ac.sampleRate;
+  const string=f=>made[f]||(made[f]=(()=>{
+    const buf=ac.createBuffer(1,sr*2,sr),d=buf.getChannelData(0),n=Math.round(sr/f);
+    let prev=0;for(let i=0;i<n;i++){prev=(prev+Math.random()*2-1)/2;d[i]=prev}
+    for(let i=n;i<d.length;i++)d[i]=.498*(d[i-n]+d[i-n+1]);
+    return buf})());
+  const pluck=(f,at,vol)=>{const src=ac.createBufferSource(),v=ac.createGain();src.buffer=string(f);v.gain.value=vol;src.connect(v);v.connect(bus);src.start(at)};
+  const t0=ac.currentTime+.2;
+  const C=[130.8,196,261.6,329.6,392],G=[98,146.8,246.9,293.7,392],Am=[110,164.8,261.6,329.6,440],F=[87.3,174.6,261.6,349.2,440];
+  [C,G,Am,F,C,G].forEach((ch,i)=>[0,2,3,4,3,2,3,4].forEach((n,j)=>pluck(ch[n],t0+i*2.2+j*.275,j?.35:.55)));
+  C.forEach((f,i)=>pluck(f,t0+13.2+i*.06,.45));
 }
 $('go').onclick=async()=>{
   if(busy)return;
@@ -195,7 +204,7 @@ $('go').onclick=async()=>{
     const out=ac.createMediaStreamDestination(),stream=c.captureStream(30);
     out.stream.getAudioTracks().forEach(a=>stream.addTrack(a));
     const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
-    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2.5e6,audioBitsPerSecond:128000});
+    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6,audioBitsPerSecond:128000});
     rec.ondataavailable=ev=>parts.push(ev.data);
     rec.start();chime(ac,out);
   }catch(err){rec=null}
